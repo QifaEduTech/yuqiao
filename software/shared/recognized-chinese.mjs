@@ -74,10 +74,37 @@ function feverHelp(words){
  return null;
 }
 
+function doctorFeverHelp(words){
+ if(words.length<5||words[0]!=='医生')return null;
+ const last=words.length-1;
+ if(words[last-1]!=='我'||words[last]!=='发烧')return null;
+ const middle=words.slice(1,last-1);
+ const hasSubject=middle[0]==='我';
+ const body=hasSubject?middle.slice(1):middle;
+ if(!body.includes('需要')||!body.includes('帮助')||body.some(w=>!['需要','帮助'].includes(w))||new Set(body).size!==body.length)return null;
+ const base=1;
+ const subjectIndex=hasSubject?1:null;
+ const needIndex=base+(hasSubject?1:0)+body.indexOf('需要');
+ const helpIndex=base+(hasSubject?1:0)+body.indexOf('帮助');
+ const helpIndices=[...(hasSubject?[subjectIndex]:[]),needIndex,helpIndex];
+ return {
+  inferredWords:[],
+  clauses:[
+   {ruleId:'doctor-address',text:'医生',sourceIndices:[0],inserted:[],question:false},
+   {ruleId:'fever-help-request',text:(hasSubject?'我':'')+'需要帮助',sourceIndices:helpIndices,inserted:[],question:false},
+   {ruleId:'subject-fever',text:'我发烧了',sourceIndices:[last-1,last],inserted:['了'],question:false},
+  ],
+ };
+}
+
 export function organizeUtterance(input,{partial=false}={}){
  const original=organizeRecognizedWords(input,{partial});
  const {sourceWords:words,sourceText}=original;
  if(!sourceText)return original;
+ const doctor=doctorFeverHelp(words);
+ if(doctor){
+  return {...original,...doctor,text:joinClauses(doctor.clauses),status:'ready',reason:'word_order'};
+ }
  const repair=feverHelp(words);
  if(repair){
   return {...original,...repair,text:joinClauses(repair.clauses),status:'ready',

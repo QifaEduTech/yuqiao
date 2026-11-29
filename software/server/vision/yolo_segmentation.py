@@ -255,10 +255,13 @@ def write_outputs(result: dict[str, Any], out_dir: Path, annotated: Path | None 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="02 视觉工程师：YOLO 实例分割")
-    parser.add_argument("--source", default="0", help="图片/视频路径，或摄像头编号 0")
+    parser.add_argument("--source", default=None, help="图片/视频路径，或摄像头编号 0；不填则打开网页")
     parser.add_argument("--model", default=DEFAULT_MODEL, help="YOLO 分割权重")
     parser.add_argument("--conf", type=float, default=0.25, help="置信度门槛")
     parser.add_argument("--demo", action="store_true", help="不装 ultralytics，跑固定演示")
+    parser.add_argument("--ui", action="store_true", help="打开本地网页，选择摄像头、图片或视频（默认）")
+    parser.add_argument("--ui-port", type=int, default=8766, help="网页界面端口")
+    parser.add_argument("--no-browser", action="store_true", help="网页模式不自动打开浏览器")
     parser.add_argument("--out", default=str(Path(__file__).resolve().parents[2] / "outputs/four-role/02_视觉工程师"), help="输出目录")
     return parser.parse_args(argv)
 
@@ -268,6 +271,11 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
+
+    if args.ui or (not args.demo and args.source is None):
+        from yolo_segmentation_ui import run
+        run(port=args.ui_port, open_browser=not args.no_browser)
+        return 0
 
     try:
         if args.demo:

@@ -26,7 +26,7 @@ export default function LiveRecognitionPage(){
           </div>
         </section>
         <aside className="interaction-panel" aria-label="实时识别">
-          <p>做完一段后让双手离开画面约两秒，系统会显示整段文字并播报。</p>
+          <p>做完一段后让双手离开画面约十秒，系统会显示整段文字并播报。</p>
           <div className="realtime-controls live-recognition-controls">
             {active?<button className="primary-button" onClick={()=>live.stop()}><Square size={16}/>停止实时识别</button>
               :<button className="primary-button" onClick={()=>void live.start()}><Camera size={17}/>开始实时识别</button>}

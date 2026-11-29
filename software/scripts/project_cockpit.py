@@ -148,6 +148,17 @@ def compute_stats(actions: list[dict[str, str]], tasks: list[dict[str, str]]) ->
     }
 
 
+def load_model_accuracy(root: Path) -> dict[str, Any] | None:
+    """读取六词模型的评估数据；没有就如实返回 None，不编造准确率。"""
+    path = root / "docs/assets/six-word-accuracy-2026-11-22.json"
+    if not path.exists():
+        return None
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+
+
 def render_markdown(
     plan: dict[str, Any],
     stats: dict[str, Any],
@@ -173,6 +184,16 @@ def render_markdown(
         "## 四岗输出",
         "",
     ]                                                                    # [敲]
+    accuracy = stats.get("modelAccuracy")
+    if accuracy:
+        lines += ["", "## 六词模型准确率", ""]
+        micro = accuracy.get("micro", {})
+        lines.append(f"- 模型：{accuracy.get('model', '未知')}（{accuracy.get('weightsSha256', '')[:12]}…）")
+        lines.append(f"- 口径：{accuracy.get('clips', '?')} 条配对自动出词；{accuracy.get('scope', '范围未注明')}")
+        lines.append(f"- 微平均：准确率 {micro.get('accuracy', 0) * 100:.1f}%｜召回 {micro.get('recall', 0) * 100:.1f}%｜精确率 {micro.get('precision', 0) * 100:.1f}%")
+        for row in accuracy.get("perWord", []):
+            lines.append(f"- {row['text']}：准确率 {row['accuracy'] * 100:.1f}%｜召回 {row['recall'] * 100:.1f}%｜精确率 {row['precision'] * 100:.1f}%")
+        lines.append("- 注意：准确率会被负例数量拉高，优先看召回与精确率；这不是新的独立验收。")
     for item in outputs:                                                 # [敲]
         mark = "存在" if item["exists"] else "缺失"
         lines.append(f"- {item['role']}：{mark}｜{item['path']}")         # [敲]
@@ -254,6 +275,24 @@ def render_html(markdown: str, stats: dict[str, Any], outputs: list[dict[str, An
         f"<p>{html.escape(item['path'])}</p></div>"
         for item in outputs
     )
+    accuracy = stats.get("modelAccuracy")
+    if accuracy:
+        micro = accuracy.get("micro", {})
+        rows = "".join(
+            f"<tr><td>{html.escape(str(row['text']))}</td><td>{row['accuracy'] * 100:.1f}%</td>"
+            f"<td>{row['recall'] * 100:.1f}%</td><td>{row['precision'] * 100:.1f}%</td></tr>"
+            for row in accuracy.get("perWord", [])
+        )
+        accuracy_html = (
+            "<h2>六词模型准确率</h2>"
+            f"<p>模型 {html.escape(str(accuracy.get('model', '')))}｜{accuracy.get('clips', '?')} 条配对自动出词｜"
+            f"准确率 {micro.get('accuracy', 0) * 100:.1f}%｜召回 {micro.get('recall', 0) * 100:.1f}%｜精确率 {micro.get('precision', 0) * 100:.1f}%</p>"
+            "<table><tr><th>动作</th><th>准确率</th><th>召回</th><th>精确率</th></tr>"
+            + rows + "</table>"
+            "<p class='hint'>准确率会被负例数量拉高，优先看召回与精确率；内部开发资料，不是新的独立验收。</p>"
+        )
+    else:
+        accuracy_html = "<h2>六词模型准确率</h2><p>未找到评估数据。</p>"
     return f"""<!doctype html>
 <html lang="zh-CN"><meta charset="utf-8">
 <title>语桥四岗项目例会</title>
@@ -263,6 +302,7 @@ h1{{color:#176A64}} .grid{{display:grid;grid-template-columns:repeat(4,1fr);gap:
 .metric{{background:#EFF6F3;border-radius:10px;padding:16px}} .metric b{{font-size:26px;color:#176A64}}
 .card{{border:1px solid #D9E2DF;border-radius:10px;padding:12px}} .ok{{color:#176A64}} .bad{{color:#B3261E}}
 pre{{white-space:pre-wrap;background:#F7FAF9;padding:16px;border-radius:10px}}
+table{{border-collapse:collapse;width:100%;margin:8px 0}}th,td{{border:1px solid #D9E2DF;padding:6px 8px;text-align:left}}.hint{{color:#6d8577;font-size:12px}}
 </style>
 <h1>语桥四岗项目例会</h1>
 <div class="grid">
@@ -271,6 +311,7 @@ pre{{white-space:pre-wrap;background:#F7FAF9;padding:16px;border-radius:10px}}
 <div class="metric">计划新增<br><b>{stats['newTargets']}</b></div>
 <div class="metric">已有示范<br><b>{stats['animated']}</b></div>
 </div>
+{accuracy_html}
 <h2>四岗输出</h2><div class="grid">{cards}</div>
 <h2>例会报告原文</h2><pre>{html.escape(markdown)}</pre>
 </html>"""
@@ -300,6 +341,7 @@ def main(argv: list[str] | None = None) -> int:
         tasks = read_xlsx_rows(Path(args.workbook), "执行计划")
         tasks = [row for row in tasks if str(row.get("任务", "")).startswith("T")]
         stats = compute_stats(actions, tasks)
+        stats["modelAccuracy"] = load_model_accuracy(root)
     except CockpitError as exc:
         print(f"[失败] {exc}", file=sys.stderr)
         return 2

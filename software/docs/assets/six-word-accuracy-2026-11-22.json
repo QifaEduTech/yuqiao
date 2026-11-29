@@ -1,0 +1,106 @@
+{
+  "date": "2026-11-22",
+  "model": "six-word-user-selection-v1",
+  "weightsSha256": "83a7b012d7619441e9d8a4f904065ee174df7d3571dad10252579a11bfa06166",
+  "words": [
+    "好",
+    "我",
+    "需要",
+    "帮助",
+    "发烧",
+    "医生"
+  ],
+  "metric": "macro-auto-f1-v1",
+  "clips": 53,
+  "source": "docs/assets/nine-word-camera-feedback-2026-11-21.json paired.previous",
+  "scope": "内部开发资料的配对自动出词对比，不是新的独立验收；准确率会被负例数量拉高，优先看召回与精确率",
+  "perWord": [
+    {
+      "signId": "csl.good",
+      "text": "好",
+      "counts": {
+        "tp": 3,
+        "fn": 2,
+        "fp": 2,
+        "tn": 46
+      },
+      "recall": 0.6,
+      "precision": 0.6,
+      "accuracy": 0.9245283018867925
+    },
+    {
+      "signId": "csl.me",
+      "text": "我",
+      "counts": {
+        "tp": 5,
+        "fn": 5,
+        "fp": 3,
+        "tn": 40
+      },
+      "recall": 0.5,
+      "precision": 0.625,
+      "accuracy": 0.8490566037735849
+    },
+    {
+      "signId": "csl.ref.bmcx.1874",
+      "text": "需要",
+      "counts": {
+        "tp": 3,
+        "fn": 1,
+        "fp": 5,
+        "tn": 44
+      },
+      "recall": 0.75,
+      "precision": 0.375,
+      "accuracy": 0.8867924528301887
+    },
+    {
+      "signId": "csl.ref.bmcx.1900",
+      "text": "帮助",
+      "counts": {
+        "tp": 3,
+        "fn": 0,
+        "fp": 2,
+        "tn": 48
+      },
+      "recall": 1,
+      "precision": 0.6,
+      "accuracy": 0.9622641509433962
+    },
+    {
+      "signId": "csl.ref.bmcx.3928",
+      "text": "发烧",
+      "counts": {
+        "tp": 1,
+        "fn": 3,
+        "fp": 5,
+        "tn": 44
+      },
+      "recall": 0.25,
+      "precision": 0.16666666666666666,
+      "accuracy": 0.8490566037735849
+    },
+    {
+      "signId": "csl.ref.bmcx.526",
+      "text": "医生",
+      "counts": {
+        "tp": 7,
+        "fn": 0,
+        "fp": 3,
+        "tn": 43
+      },
+      "recall": 1,
+      "precision": 0.7,
+      "accuracy": 0.9433962264150944
+    }
+  ],
+  "micro": {
+    "tp": 22,
+    "fn": 11,
+    "fp": 20,
+    "tn": 265,
+    "recall": 0.6666666666666666,
+    "precision": 0.5238095238095238,
+    "accuracy": 0.9025157232704403
+  }
+}

@@ -271,6 +271,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="03 AI 应用工程师：FastAPI + AI 工作流编排")
     parser.add_argument("--demo", action="store_true", help="用 mock 适配器跑完整工作流")
     parser.add_argument("--serve", action="store_true", help="启动 FastAPI 服务")
+    parser.add_argument("--ui", action="store_true", help="打开本地网页，选择摄像头、图片或视频（默认）")
+    parser.add_argument("--ui-port", type=int, default=8769, help="网页界面端口")
+    parser.add_argument("--no-browser", action="store_true", help="网页模式不自动打开浏览器")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8010)
     parser.add_argument("--vision-url", default=os.environ.get("VISION_URL", ""))
@@ -300,9 +303,10 @@ def main(argv: list[str] | None = None) -> int:
         uvicorn.run(app, host=args.host, port=args.port)
         return 0
 
-    if not args.demo:
-        print("请选择 --demo 或 --serve。", file=sys.stderr)
-        return 2
+    if args.ui or not args.demo:
+        from fastapi_workflow_ui import run
+        run(port=args.ui_port, open_browser=not args.no_browser)
+        return 0
 
     try:
         result = asyncio.run(

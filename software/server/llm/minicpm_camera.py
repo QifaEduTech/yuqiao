@@ -10,6 +10,8 @@
 
 独立运行
 --------
+    python server/llm/minicpm_camera.py                 # 打开网页，选择摄像头/图片/视频
+    python server/llm/minicpm_camera.py --ui            # 同上
     python server/llm/minicpm_camera.py --demo
     python server/llm/minicpm_camera.py --image path/to/frame.jpg
     python server/llm/minicpm_camera.py --camera 0
@@ -371,6 +373,7 @@ def write_outputs(observation: dict[str, Any], out_dir: Path) -> tuple[Path, Pat
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="01 大模型工程师：摄像头 + MiniCPM 视觉观察")
     group = parser.add_mutually_exclusive_group()
+    group.add_argument("--ui", action="store_true", help="打开本地网页，选择摄像头、图片或视频（默认）")
     group.add_argument("--demo", action="store_true", help="不接摄像头/模型，跑固定演示")
     group.add_argument("--camera", type=int, metavar="INDEX", help="摄像头编号，如 0")
     group.add_argument("--image", type=str, metavar="PATH", help="读取一张图片")
@@ -379,9 +382,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--scene", default=DEFAULT_SCENE, help="场景标识")
     parser.add_argument("--timeout", type=int, default=120, help="接口超时秒数")
     parser.add_argument("--out", default=str(Path(__file__).resolve().parents[2] / "outputs/four-role/01_大模型工程师"), help="输出目录")
+    parser.add_argument("--ui-port", type=int, default=8765, help="网页界面端口")
+    parser.add_argument("--no-browser", action="store_true", help="网页模式不自动打开浏览器")
     args = parser.parse_args(argv)
-    if not (args.demo or args.camera is not None or args.image):
-        parser.error("请选择 --demo、--camera 或 --image 之一")
     return args
 
 
@@ -389,6 +392,11 @@ def main(argv: list[str] | None = None) -> int:
     enable_utf8()
     args = parse_args(argv)
     out_dir = Path(args.out)
+
+    if args.ui or not (args.demo or args.camera is not None or args.image):
+        from minicpm_camera_ui import run
+        run(port=args.ui_port, open_browser=not args.no_browser)
+        return 0
 
     if args.demo:
         source = "--demo"

@@ -1,0 +1,30 @@
+{
+  "date": "2026-11-22",
+  "scope": "01大模型模块新增本地网页，支持运行后选择摄像头/图片/视频，不再必须终端敲--camera/--image",
+  "files": [
+    "server/llm/minicpm_camera.py",
+    "server/llm/minicpm_camera_ui.py",
+    "docs/四岗独立代码.md"
+  ],
+  "usage": [
+    "python server/llm/minicpm_camera.py",
+    "python server/llm/minicpm_camera.py --ui",
+    "python server/llm/minicpm_camera.py --demo",
+    "python server/llm/minicpm_camera.py --camera 0",
+    "python server/llm/minicpm_camera.py --image path.jpg"
+  ],
+  "checks": {
+    "uiGet": 200,
+    "demoApi": "200，保留需要、丢弃帮助、medical_advice=false、human_review_required=true",
+    "browserUpload": "图片上传后分析成功，结果含需要；截图 .runtime-logs/llm-ui/ui.png",
+    "noModeLaunch": 200,
+    "cliDemo": "仍通过",
+    "syntax": "py_compile通过"
+  },
+  "limits": [
+    "演示模式是固定观察，不读取上传画面",
+    "真实分析需要本地模型依赖或接口地址",
+    "UI只绑定127.0.0.1",
+    "没有保存上传画面到公开目录"
+  ]
+}

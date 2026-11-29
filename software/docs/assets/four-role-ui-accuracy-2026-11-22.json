@@ -1,0 +1,97 @@
+{
+  "date": "2026-11-22",
+  "scope": "02/03 增加运行后选画面的网页；04 驾驶舱输出六词模型准确率",
+  "ui": {
+    "01": {
+      "start": "python server/llm/minicpm_camera.py",
+      "port": 8765,
+      "modes": [
+        "演示",
+        "本地 MiniCPM",
+        "接口"
+      ]
+    },
+    "02": {
+      "start": "python server/vision/yolo_segmentation.py",
+      "port": 8766,
+      "modes": [
+        "演示",
+        "真实 YOLO"
+      ]
+    },
+    "03": {
+      "start": "python server/service/fastapi_workflow.py",
+      "port": 8769,
+      "modes": [
+        "mock",
+        "真实 HTTP 接口"
+      ]
+    }
+  },
+  "checks": {
+    "02": {
+      "ui": 200,
+      "demo": "200，person 1 / chair 1",
+      "browserUpload": "通过"
+    },
+    "03": {
+      "ui": 200,
+      "mock": "200，保留需要、丢弃帮助(no_evidence)",
+      "browserUpload": "通过"
+    },
+    "noModeLaunch": {
+      "yolo": 200,
+      "workflow": 200
+    },
+    "compile": "py_compile通过"
+  },
+  "sixWordAccuracy": {
+    "model": "six-word-user-selection-v1",
+    "weightsSha256": "83a7b012d7619441e9d8a4f904065ee174df7d3571dad10252579a11bfa06166",
+    "source": "docs/assets/nine-word-camera-feedback-2026-11-21.json paired.previous",
+    "clips": 53,
+    "micro": {
+      "accuracy": 0.9025157232704403,
+      "recall": 0.6666666666666666,
+      "precision": 0.5238095238095238
+    },
+    "perWord": {
+      "好": {
+        "accuracy": 0.9245,
+        "recall": 0.6,
+        "precision": 0.6
+      },
+      "我": {
+        "accuracy": 0.8491,
+        "recall": 0.5,
+        "precision": 0.625
+      },
+      "需要": {
+        "accuracy": 0.8868,
+        "recall": 0.75,
+        "precision": 0.375
+      },
+      "帮助": {
+        "accuracy": 0.9623,
+        "recall": 1,
+        "precision": 0.6
+      },
+      "发烧": {
+        "accuracy": 0.8491,
+        "recall": 0.25,
+        "precision": 0.1667
+      },
+      "医生": {
+        "accuracy": 0.9434,
+        "recall": 1,
+        "precision": 0.7
+      }
+    },
+    "caveat": "内部开发资料的配对自动出词对比，不是新的独立验收；准确率被负例拉高，优先看召回与精确率"
+  },
+  "limits": [
+    "02 演示模式是固定合成图，不是 YOLO 推理；YOLO 模式需要 ultralytics 和权重",
+    "03 mock 模式不是真实模型；真实模式需要视觉/语言 HTTP 包装",
+    "04 准确率来源为内部开发配对资料，不是独立测试"
+  ]
+}

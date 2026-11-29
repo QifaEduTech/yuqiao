@@ -1,6 +1,6 @@
 {
   "id": "known-word-paragraph-trial-v1",
-  "endQuietSeconds": 2,
+  "endQuietSeconds": 10,
   "maxFrameGapSeconds": 1,
   "maxWords": 60,
   "maxCharacters": 500,
