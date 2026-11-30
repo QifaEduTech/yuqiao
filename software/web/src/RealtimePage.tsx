@@ -115,7 +115,7 @@ export default function RealtimePage({hospitalDemo = false}: {hospitalDemo?: boo
   return <div className="app-shell realtime-page recorded-sign-page">
     <header className="site-header"><a href="/" className="realtime-back" aria-label="返回交流首页"><ArrowLeft size={18}/>语桥 · 返回交流</a></header>
     <main>
-      <section className="intro"><div><h1>{hospitalDemo?'医院互助录像演示':'录一段，'}{!hospitalDemo&&<span>转成文字。</span>}</h1><p>{hospitalDemo?'录完后自动显示文字。':'录下整段手语，确认后按当前演示规则显示文字。'}</p>{!hospitalDemo&&<p className="small-hint">当前规则：出现医生/我/发烧/需要/帮助任一动作，显示“医生，我需要帮助，我发烧了”；其他动作显示“谢谢”；没有手部画面不输出。</p>}</div></section>
+      <section className="intro"><div><h1>{hospitalDemo?'医院互助录像演示':'录一段，'}{!hospitalDemo&&<span>转成文字。</span>}</h1><p>{hospitalDemo?'录完后自动显示文字。':'录下整段手语，确认后一次显示结果。'}</p></div></section>
       <div className="workspace">
         <section className="stage camera-stage" aria-label="录像区域">
           <div className="stage-topline"><span className="stage-label"><Camera size={15}/>{recorded?'录像回看':'摄像头'}</span></div>
