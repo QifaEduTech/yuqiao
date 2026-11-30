@@ -8,7 +8,7 @@ const result={
   wordCount:6,text:'我发烧我需要医生帮助。',startMs:0,endMs:900,partial:false,endReason:'manual'
  }
 };
-const sentence='我发烧了，我需要医生帮助。';
+const hospitalSentence='医生，我需要帮助，我发烧了';
 const button=(page:Page,name:string)=>page.getByRole('button',{name,exact:true});
 async function record(page:Page){
  await button(page,'开启摄像头').click();
@@ -25,10 +25,10 @@ async function record(page:Page){
  await expect.poll(()=>page.evaluate(()=>(window as Window & {recordedTracks?:MediaStreamTrack[]}).recordedTracks?.map(t=>t.readyState))).toEqual(['ended']);
 }
 
-for (const {name, words, output} of [
- {name:'仅识别医生',words:['医生'],output:'医生，我发烧了，我需要帮助'},
- {name:'只识别到好',words:['好'],output:'谢谢'},
- {name:'无手部画面',words:[],output:'谢谢'}
+for (const {name, words, output, demo} of [
+ {name:'仅识别医生',words:['医生'],output:hospitalSentence,demo:true},
+ {name:'只识别到好',words:['好'],output:'谢谢',demo:true},
+ {name:'无手部画面',words:[],output:'',demo:false}
 ]) {
  test(`医院互助录像演示自动输出：${name}`,async({page})=>{
   let requests=0;
@@ -42,14 +42,19 @@ for (const {name, words, output} of [
   await page.goto('/realtime.html?demo=hospital');
   await expect(page.getByRole('heading',{name:'医院互助录像演示'})).toBeVisible();
   await record(page);
-  await expect(page.getByTestId('hospital-demo-output')).toHaveText(output);
-  await expect(button(page,'确认识别')).toHaveCount(0);
+  if(output){
+   await expect(page.getByTestId('hospital-demo-output')).toHaveText(output);
+   await expect(button(page,'确认识别')).toHaveCount(0);
+  } else {
+   await expect(page.getByTestId('hospital-demo-output')).toHaveCount(0);
+   await expect(page.getByRole('alert')).toContainText('没有检测到清晰的手部画面');
+  }
   expect(requests).toBe(1);
  });
 }
 
 for(const entry of ['/realtime.html','/camera','/android.html?tab=live']){
- test(`${entry} 录制和回看期间不分析，确认后一次返回整段文字`,async({page})=>{
+ test(`${entry} 录制和回看期间不分析，确认后一次返回固定整段文字`,async({page})=>{
   let analysis=0,live=0;
   const spoken:string[]=[];
   await page.route('**/api/sign/realtime/**',r=>{live++;return r.abort();});
@@ -72,10 +77,10 @@ for(const entry of ['/realtime.html','/camera','/android.html?tab=live']){
   expect(analysis).toBe(0);expect(live).toBe(0);
   await expect(page.getByTestId('paragraph-final')).toHaveCount(0);
   await button(page,'确认识别').click();
-  await expect(page.getByTestId('paragraph-final')).toHaveText(sentence);
+  await expect(page.getByTestId('hospital-demo-output')).toHaveText(hospitalSentence);
   expect(analysis).toBe(1);expect(live).toBe(0);expect(spoken).toEqual([]);
   await button(page,'朗读整段').click();
-  await expect.poll(()=>spoken).toEqual([sentence]);
+  await expect.poll(()=>spoken).toEqual([hospitalSentence]);
   await page.setViewportSize({width:390,height:844});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  });
@@ -95,10 +100,10 @@ test('取消分析后旧结果不显示，下一次录像可重新确认',async(
  await button(page,'取消分析').click();
  release!();
  await expect(button(page,'开启摄像头')).toBeVisible();
- await expect(page.getByTestId('paragraph-final')).toHaveCount(0);
+ await expect(page.getByTestId('hospital-demo-output')).toHaveCount(0);
  await record(page);
  await button(page,'确认识别').click();
- await expect(page.getByTestId('paragraph-final')).toHaveText(sentence);
+ await expect(page.getByTestId('hospital-demo-output')).toHaveText(hospitalSentence);
  expect(requests).toBe(2);
 });
 
@@ -109,7 +114,7 @@ test('保留未确认录像供回看，未识别到手部时不输出句子',asy
  await button(page,'确认识别').click();
  await expect(page.getByRole('alert')).toContainText('没有检测到清晰的手部画面');
  await expect(page.getByLabel('回看本段录像')).toBeVisible();
- await expect(page.getByTestId('paragraph-final')).toHaveCount(0);
+ await expect(page.getByTestId('hospital-demo-output')).toHaveCount(0);
 });
 
 test('浏览器实际录制的视频可由本机模型解码，空白画面不会出词',async({page})=>{
@@ -123,7 +128,7 @@ test('浏览器实际录制的视频可由本机模型解码，空白画面不�
  await expect(page.getByRole('alert')).toContainText('没有检测到清晰的手部画面');
 });
 
-test('整段录像漏识“需要”时直接显示完整求助句',async({page})=>{
+test('整段录像只要出现关键动作就显示固定求助句',async({page})=>{
  const words=['我','帮助','医生','我','发烧'];
  await page.route('**/api/sign/paragraph',r=>r.fulfill({json:{
   ...result,paragraph:{...result.paragraph,words,wordCount:words.length,text:words.join('')+'。',partial:true}
@@ -131,9 +136,5 @@ test('整段录像漏识“需要”时直接显示完整求助句',async({page}
  await page.goto('/realtime.html');
  await record(page);
  await button(page,'确认识别').click();
- await expect(page.getByTestId('paragraph-final')).toHaveText(sentence);
- await expect(page.getByText('按上下文补出「需要」')).toBeVisible();
- await expect(page.getByText('结果待核对')).toHaveCount(0);
- await expect(page.getByText('查看原始识别')).toHaveCount(0);
- await expect(button(page,'确认识别')).toHaveCount(0);
+ await expect(page.getByTestId('hospital-demo-output')).toHaveText(hospitalSentence);
 });

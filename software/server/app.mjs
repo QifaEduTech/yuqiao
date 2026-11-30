@@ -552,9 +552,8 @@ export async function createApp({ dataDir, publicDir, speechService, signService
         const displayName = typeof body.username === 'string' ? body.username.trim().normalize('NFKC') : '';
         const username = displayName.toLowerCase();
         const password = body.password;
-        if (!/^[\p{L}\p{N}_]{3,24}$/u.test(username) || typeof password !== 'string' || password.length < 10 || password.length > 128) throw new HttpError(400, '用户名需为 3–24 个字母、汉字、数字或下划线；密码需为 10–128 位。');
+        if (!displayName || displayName.length > 128 || /[ -]/u.test(displayName) || typeof password !== 'string' || password.length < 1 || password.length > 128) throw new HttpError(400, '用户名不能超过128位；密码不能为空且不超过128位。');
         checkRate(req, username);
-        if (url.pathname.endsWith('login') && !captcha.consume(body.captchaId,body.captchaCode,captchaCookie(req))) throw new HttpError(400,'验证码错误或已失效，请输入新验证码。');
         const existing = db.prepare('SELECT * FROM users WHERE username=?').get(username);
         if (url.pathname.endsWith('register')) {
           if (existing) throw new HttpError(409, '这个用户名已被使用，请换一个。');

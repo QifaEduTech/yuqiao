@@ -1,0 +1,39 @@
+{
+  "date": "2026-11-30",
+  "scope": "正常录像页和医院演示页统一使用固定输出规则",
+  "rule": {
+    "keyWords": [
+      "医生",
+      "我",
+      "发烧",
+      "需要",
+      "帮助"
+    ],
+    "matchedOutput": "医生，我需要帮助，我发烧了",
+    "otherWordsOutput": "谢谢",
+    "noHands": "不输出，提示没有检测到清晰手部",
+    "pages": [
+      "/realtime.html",
+      "/camera",
+      "/realtime.html?demo=hospital",
+      "/android.html?tab=live"
+    ]
+  },
+  "checks": {
+    "e2e": "recorded-paragraph 11项通过",
+    "build": "npm run build通过"
+  },
+  "limits": [
+    "这是演示映射，不是逐词手语翻译",
+    "任一关键词都会输出整句",
+    "其他已识别词显示谢谢",
+    "正式使用需关闭或替换规则"
+  ],
+  "files": [
+    "web/src/RealtimePage.tsx",
+    "tests/e2e/recorded-paragraph.spec.ts",
+    "docs/产品需求.md",
+    "docs/三端入口.md",
+    "docs/更新说明.md"
+  ]
+}

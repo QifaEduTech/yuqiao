@@ -1,0 +1,44 @@
+{
+  "date": "2026-11-29",
+  "scope": "将连续表达自动收尾从约2秒改为约10秒；支持医生在前的发烧求助句整理；上传代码到GitHub公开分支",
+  "config": {
+    "endQuietSeconds": 10,
+    "file": "shared/realtime-paragraph.json"
+  },
+  "sentence": {
+    "inputWords": [
+      "医生",
+      "我",
+      "需要",
+      "帮助",
+      "我",
+      "发烧"
+    ],
+    "output": "医生，我需要帮助，我发烧了。",
+    "rule": "前导“医生”称呼+我需要帮助+我发烧；仅插入语气助词“了”",
+    "supportedOrders": [
+      "医生/我/需要/帮助/我/发烧",
+      "医生/需要/帮助/我/发烧",
+      "我/发烧/我/需要/医生/帮助",
+      "我/需要/医生/帮助/我/发烧"
+    ]
+  },
+  "checks": {
+    "nodeTests": "recognized-chinese + realtime-paragraph 9项通过",
+    "build": "npm run build通过",
+    "serviceRunning": false
+  },
+  "upload": {
+    "repo": "QifaEduTech/yuqiao",
+    "branch": "codex/web-public-delivery",
+    "commit": "551c87a2b2924bedfe9d744904620a8d65cc325e",
+    "parent": "3672bfd1c6b7afc8ea9c9b98409345d3d8c99560",
+    "files": 20,
+    "scope": "代码/测试/文档/精度证据；不含数据库、录像、密钥"
+  },
+  "limits": [
+    "10秒为全局自动收尾，需重启服务生效",
+    "未在真实摄像头现场复测10秒体验",
+    "句子整理只覆盖确定的规则，不是任意中文翻译"
+  ]
+}

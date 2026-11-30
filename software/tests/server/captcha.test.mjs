@@ -24,19 +24,17 @@ test('刷新淘汰旧验证码、到期拒绝、限流与容量有界',()=>{
  assert.throws(()=>s.issue('other'),e=>e.status===429);now=201;assert.equal(s.consume(fresh.id,'AB3DE',fresh.id),false);
  const third=s.issue('x');assert.throws(()=>s.issue('x',third.id),e=>e.status===429);now=61000;assert.ok(s.issue('x'));assert.equal(s.entries.size,1);s.close();assert.equal(s.entries.size,0);
 });
-test('真实登录API不能跳过验证码，错答无会话，正确验证码仍需正确密码',async t=>{
+test('登录不再要求验证码，账号密码只要求非空且不超过128位',async t=>{
  const parent=resolve('.runtime-logs/captcha-tests');await mkdir(parent,{recursive:true});const root=await mkdtemp(join(parent,'case-'));
  const origin='http://127.0.0.1:5173',server=await createApp({dataDir:root,publicDir:resolve('web/public'),origins:[origin],captchaService:new CaptchaStore({makeCode:()=> 'AB3DE'})});
  server.listen(0,'127.0.0.1');await once(server,'listening');t.after(async()=>{server.closeAllConnections();await new Promise(r=>server.close(r));assert.ok(root.startsWith(parent+sep));await rm(root,{recursive:true,force:true});});
  const base='http://127.0.0.1:'+server.address().port;
  const post=(path,body,cookie='',source=origin)=>fetch(base+path,{method:'POST',headers:{Origin:source,'X-Yuqiao-Request':'1','Content-Type':'application/json',Cookie:cookie},body:JSON.stringify(body)});
- const user={username:'captcha_user',password:'test-password-2026'};assert.equal((await post('/api/auth/register',user)).status,201);
- assert.equal((await post('/api/auth/login',user)).status,400);
- assert.equal((await post('/api/auth/captcha',{},'','https://other.invalid')).status,403);
- async function challenge(){const r=await post('/api/auth/captcha',{});assert.match(r.headers.get('cache-control'),/no-store/);assert.match(r.headers.get('set-cookie'),/HttpOnly; SameSite=Strict/);return {body:await r.json(),cookie:r.headers.get('set-cookie').split(';')[0]};}
- let c=await challenge();let r=await post('/api/auth/login',{...user,captchaId:c.body.id,captchaCode:'ZZ999'},c.cookie);assert.equal(r.status,400);assert.equal(r.headers.get('set-cookie'),null);
- r=await post('/api/auth/login',{...user,captchaId:c.body.id,captchaCode:'AB3DE'},c.cookie);assert.equal(r.status,400);
- c=await challenge();r=await post('/api/auth/login',{...user,password:'wrong-password-2026',captchaId:c.body.id,captchaCode:'ab3de'},c.cookie);assert.equal(r.status,401);
- c=await challenge();r=await post('/api/auth/login',{...user,captchaId:c.body.id,captchaCode:'aB3dE'},c.cookie);assert.equal(r.status,200);assert.match(r.headers.get('set-cookie'),/yuqiao_session=/);
- r=await post('/api/auth/login',{...user,captchaId:c.body.id,captchaCode:'ab3de'},c.cookie);assert.equal(r.status,400);
+ const user={username:'a',password:'x'};assert.equal((await post('/api/auth/register',user)).status,201);
+ let r=await post('/api/auth/login',user);assert.equal(r.status,200);assert.match(r.headers.get('set-cookie'),/yuqiao_session=/);
+ r=await post('/api/auth/login',{...user,password:'wrong'});assert.equal(r.status,401);
+ assert.equal((await post('/api/auth/register',{username:'b'.repeat(129),password:'x'})).status,400);
+ assert.equal((await post('/api/auth/register',{username:'longpass',password:'x'.repeat(129)})).status,400);
+ assert.equal((await post('/api/auth/register',{username:'',password:'x'})).status,400);
+ assert.equal((await post('/api/auth/register',{username:'empty',password:''})).status,400);
 });

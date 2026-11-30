@@ -5,7 +5,7 @@ async function register(page: Parameters<typeof registerAtGate>[0]) {
   return registerAtGate(page);
 }
 
-test('注册、文字保存、刷新后查询、注销后登录必须填写验证码', async ({ page }) => {
+test('注册、文字保存、刷新后查询、注销后可直接登录', async ({ page }) => {
   await page.goto('/');
   const username = await register(page);
   await page.getByLabel('输入要表达的中文').fill('这是需要保存的文字。');
@@ -25,9 +25,11 @@ test('注册、文字保存、刷新后查询、注销后登录必须填写验�
   await expect(page.locator('#auth-title')).toBeVisible();
   await page.getByLabel('用户名', { exact: true }).fill(username);
   await page.getByLabel('密码', { exact: true }).fill('test-passphrase-2026');
-  await expect(page.getByRole('img',{name:'登录验证码'})).toBeVisible();
-  await expect(page.getByRole('button', { name: '登录账号' })).toBeDisabled();
-  await expect(page.getByLabel('验证码',{exact:true})).toHaveValue('');
+  await expect(page.getByLabel('验证码',{exact:true})).toHaveCount(0);
+  const loginButton=page.getByRole('button', { name: '登录账号' });
+  await expect(loginButton).toBeEnabled();
+  await loginButton.click();
+  await expect(page.locator('.account-name')).toContainText(username);
 });
 
 test('录像结束有下一步，备注和真实录像可保存回看及删除', async ({ page }) => {

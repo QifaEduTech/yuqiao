@@ -1,0 +1,32 @@
+{
+  "date": "2026-11-30",
+  "scope": "按用户要求去掉登录图形验证码和用户名/密码格式限制",
+  "policy": {
+    "captchaRequired": false,
+    "username": "非空、≤128位、禁止控制字符，不限制最少位数/字符类型；数据库仍按小写唯一",
+    "password": "非空、≤128位，不限制最少位数/字符类型",
+    "registration": "仍检查同名账号",
+    "rateLimit": "保留按账号/IP的尝试限流",
+    "captchaEndpoint": "保留但登录不校验"
+  },
+  "checks": {
+    "serverTests": "captcha/auth/recognized-chinese/realtime-paragraph 17项通过",
+    "e2e": "login-captcha + accounts 4项通过",
+    "build": "npm run build通过"
+  },
+  "files": [
+    "server/app.mjs",
+    "web/src/Account.tsx",
+    "tests/server/captcha.test.mjs",
+    "tests/e2e/login-captcha.spec.ts",
+    "tests/e2e/accounts.spec.ts",
+    "docs/产品需求.md",
+    "docs/运行与维护.md"
+  ],
+  "limits": [
+    "验证码模块和接口仍在，只是登录不再要求",
+    "保留密码128位技术上限和非空校验",
+    "对外公网部署时无验证码会降低暴力破解成本，需重新评估",
+    "服务需重启/启动后生效"
+  ]
+}

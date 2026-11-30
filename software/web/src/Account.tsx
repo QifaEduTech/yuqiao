@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowRight, Clock3, Eye, EyeOff, FileText, LogIn, Trash2, Video, X } from 'lucide-react';
 import { api, type SavedRecord, type User } from './api';
 import {HistoryVideoRecognition} from './HistoryVideoRecognition';
@@ -20,49 +20,28 @@ export function AuthForm({ onSignedIn, entry='normal', storageHint }: { onSigned
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [captcha,setCaptcha]=useState<{id:string;image:string;expiresAt:number}|null>(null);
-  const [captchaCode,setCaptchaCode]=useState(''),[captchaError,setCaptchaError]=useState(''),[captchaLoading,setCaptchaLoading]=useState(false);
-  const captchaRequest=useRef<AbortController|null>(null),loginRequest=useRef<AbortController|null>(null);
-  const refreshCaptcha=useCallback(async()=>{
-    captchaRequest.current?.abort();const controller=new AbortController();captchaRequest.current=controller;
-    setCaptcha(null);setCaptchaCode('');setCaptchaError('');setCaptchaLoading(true);
-    let timedOut=false;const timeout=setTimeout(()=>{timedOut=true;controller.abort();},10000);
-    try{
-      const value=await api<{id:string;image:string;expiresAt:number}>('/api/auth/captcha',{method:'POST',signal:controller.signal});
-      if(!controller.signal.aborted)setCaptcha(value);
-    }catch(caught){if(captchaRequest.current===controller&&(!controller.signal.aborted||timedOut))setCaptchaError(timedOut?'验证码加载超时，请点击重试。':caught instanceof Error?caught.message:'验证码加载失败，请重试。');}
-    finally{clearTimeout(timeout);if(captchaRequest.current===controller)setCaptchaLoading(false);}
-  },[]);
-  useEffect(()=>{
-    if(mode==='login')void refreshCaptcha();
-    else{setCaptcha(null);setCaptchaCode('');setCaptchaError('');setCaptchaLoading(false);}
-    return()=>{captchaRequest.current?.abort();loginRequest.current?.abort();};
-  },[mode,refreshCaptcha]);
+  const loginRequest=useRef<AbortController|null>(null);
+  useEffect(()=>()=>{loginRequest.current?.abort();},[]);
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (mode === 'register' && password !== confirmation) { setError('两次输入的密码不一致。'); return; }
-    if(mode==='login'&&(!captcha||!/^[a-zA-Z0-9]{5}$/.test(captchaCode.trim()))){setError('请输入5位数字和英文字母验证码。');return;}
     setBusy(true); setError('');
     const controller=new AbortController();loginRequest.current=controller;
     try {
-      const result = await api<{ user: User }>(`/api/auth/${mode}`, { method: 'POST', body: JSON.stringify({ username, password,...(mode==='login'?{captchaId:captcha?.id,captchaCode:captchaCode.trim()}:{}) }),signal:controller.signal });
+      const result = await api<{ user: User }>(`/api/auth/${mode}`, { method: 'POST', body: JSON.stringify({ username, password }),signal:controller.signal });
       if(controller.signal.aborted)return;
       setPassword(''); setConfirmation(''); onSignedIn(result.user);
-    } catch (caught) { if(!controller.signal.aborted){setError(caught instanceof Error ? caught.message : '操作失败，请重试。');if(mode==='login')void refreshCaptcha();} }
+    } catch (caught) { if(!controller.signal.aborted)setError(caught instanceof Error ? caught.message : '操作失败，请重试。'); }
     finally { setBusy(false); }
   }
   return <>
     <h2 id="auth-title">{mode === 'login' ? '欢迎回来' : '创建你的账号'}</h2><p className="auth-description">{entry==='normal'?authEntries.normal.description:`${authEntries[entry].name} · ${authEntries[entry].description}`}</p>
     <div className="input-tabs"><button aria-pressed={mode === 'login'} className={mode === 'login' ? 'selected' : ''} disabled={busy} onClick={() => { setMode('login'); setError(''); setPassword(''); setConfirmation(''); }}>登录</button><button aria-pressed={mode === 'register'} className={mode === 'register' ? 'selected' : ''} disabled={busy} onClick={() => { setMode('register'); setError(''); setPassword(''); setConfirmation(''); }}>注册</button></div>
-    <form onSubmit={event => void submit(event)}><label className="form-label" htmlFor="account-name">用户名</label><input id="account-name" autoComplete="username" required minLength={3} maxLength={24} value={username} onChange={event => setUsername(event.target.value)} placeholder="3–24 位汉字、字母、数字或下划线" disabled={busy} />
-      <label className="form-label" htmlFor="account-password">密码</label><div className="password-input"><input id="account-password" type={visible ? 'text' : 'password'} autoComplete={mode === 'register' ? 'new-password' : 'current-password'} required minLength={10} maxLength={128} value={password} onChange={event => setPassword(event.target.value)} placeholder="至少 10 位" disabled={busy} /><button type="button" aria-label={visible ? '隐藏密码' : '显示密码'} onClick={() => setVisible(!visible)}>{visible ? <EyeOff size={16} /> : <Eye size={16} />}</button></div>
-      {mode === 'register' && <><label className="form-label" htmlFor="account-confirm">再次输入密码</label><input id="account-confirm" type={visible ? 'text' : 'password'} autoComplete="new-password" required minLength={10} maxLength={128} value={confirmation} onChange={event => setConfirmation(event.target.value)} disabled={busy} /></>}
-      {mode==='login'&&<><label className="form-label" htmlFor="account-captcha">验证码</label><div className="captcha-row">
-        <input id="account-captcha" required minLength={5} maxLength={5} pattern="[A-Za-z0-9]{5}" autoComplete="off" autoCapitalize="characters" spellCheck={false} value={captchaCode} disabled={busy||captchaLoading||!captcha} onChange={event=>setCaptchaCode(event.target.value)} placeholder="输入5位验证码" aria-describedby="captcha-hint"/>
-        <button className="captcha-image" type="button" aria-label="更换验证码" disabled={busy||captchaLoading} onClick={()=>void refreshCaptcha()}>{captcha?<img src={captcha.image} alt="登录验证码" width={180} height={60} onError={()=>{setCaptcha(null);setCaptchaError('验证码图片加载失败，请换一张。');}}/>:<span>{captchaLoading?'加载中…':'点击重试'}</span>}</button>
-      </div><p id="captcha-hint" className="small-hint captcha-hint">5位数字和英文字母，不区分大小写，5分钟有效。<button type="button" className="text-button" disabled={busy||captchaLoading} onClick={()=>void refreshCaptcha()}>换一张</button></p>{captchaError&&<div className="inline-notice notice-error" role="alert">{captchaError}</div>}</>}
+    <form onSubmit={event => void submit(event)}><label className="form-label" htmlFor="account-name">用户名</label><input id="account-name" autoComplete="username" required maxLength={128} value={username} onChange={event => setUsername(event.target.value)} placeholder="用户名" disabled={busy} />
+      <label className="form-label" htmlFor="account-password">密码</label><div className="password-input"><input id="account-password" type={visible ? 'text' : 'password'} autoComplete={mode === 'register' ? 'new-password' : 'current-password'} required maxLength={128} value={password} onChange={event => setPassword(event.target.value)} placeholder="密码" disabled={busy} /><button type="button" aria-label={visible ? '隐藏密码' : '显示密码'} onClick={() => setVisible(!visible)}>{visible ? <EyeOff size={16} /> : <Eye size={16} />}</button></div>
+      {mode === 'register' && <><label className="form-label" htmlFor="account-confirm">再次输入密码</label><input id="account-confirm" type={visible ? 'text' : 'password'} autoComplete="new-password" required maxLength={128} value={confirmation} onChange={event => setConfirmation(event.target.value)} disabled={busy} /></>}
       {error && <div className="inline-notice notice-error" role="alert">{error}</div>}
-      <button className="primary-button" type="submit" disabled={busy||(mode==='login'&&(captchaLoading||!captcha||captchaCode.trim().length!==5))}>{busy ? '正在处理…' : mode === 'login' ? '登录账号' : '注册并登录'}<ArrowRight size={16} /></button>
+      <button className="primary-button" type="submit" disabled={busy}>{busy ? '正在处理…' : mode === 'login' ? '登录账号' : '注册并登录'}<ArrowRight size={16} /></button>
     </form><p className="small-hint">{storageHint??'账号与记录由后端管理，私人记录仅属于当前账号。'}</p>
   </>;
 }
